@@ -1,4 +1,4 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      localApiRoutesPlugin(mode),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -384,6 +385,37 @@ function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin
         try {
           res.setHeader('Content-Type', 'text/html')
           res.end(await server.transformIndexHtml(url, HTML_BOOTSTRAP))
+        } catch (err) {
+          next(err as Error)
+        }
+      })
+    },
+  }
+}
+
+/**
+ * Serves /api/contact locally during `vite dev` using the same Vercel
+ * handler in api/contact.ts and loads .env/.env.local server secrets.
+ */
+function localApiRoutesPlugin(mode: string): Plugin {
+  return {
+    name: 'local-api-routes',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url || '').split('?')[0]
+        if (pathname !== '/api/contact' && pathname !== '/api/contact.php') return next()
+
+        const env = loadEnv(mode, process.cwd(), '')
+        for (const key of ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'CONTACT_TO_EMAIL']) {
+          if (env[key] && !process.env[key]) {
+            process.env[key] = env[key]
+          }
+        }
+
+        try {
+          const mod = await server.ssrLoadModule('/api/contact.ts')
+          await mod.default(req, res)
         } catch (err) {
           next(err as Error)
         }

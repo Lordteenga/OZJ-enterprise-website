@@ -3,6 +3,8 @@ dist/
 build/
 .cache/
 .env*
+!.env.example
+public/api/config.php
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo

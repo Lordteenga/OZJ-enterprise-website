@@ -82,10 +82,13 @@ export default function Contact() {
   const [values, setValues] = useState<Fields>(empty)
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({})
   const [submitted, setSubmitted] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const update = (name: keyof Fields, v: string) => {
     setValues((prev) => ({ ...prev, [name]: v }))
     setErrors((prev) => ({ ...prev, [name]: undefined }))
+    if (submitError) setSubmitError(null)
   }
 
   const validate = () => {
@@ -98,16 +101,46 @@ export default function Contact() {
     return next
   }
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (isSubmitting) return
+
     const next = validate()
     setErrors(next)
-    if (Object.keys(next).length === 0) {
-      setSubmitted(true)
-      window.scrollTo({ top: 0, behavior: "smooth" })
-    } else {
+    if (Object.keys(next).length > 0) {
       const first = document.getElementById(Object.keys(next)[0])
       first?.focus()
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError(null)
+
+    try {
+      const response = await fetch("/api/contact.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      })
+
+      const result = (await response.json().catch(() => ({}))) as {
+        ok?: boolean
+        error?: string
+        errors?: Partial<Record<keyof Fields, string>>
+      }
+
+      if (!response.ok) {
+        if (result.errors) setErrors(result.errors)
+        setSubmitError(result.error || "Unable to send your request right now. Please try again.")
+        return
+      }
+
+      setSubmitted(true)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    } catch {
+      setSubmitError("Network error while sending your request. Please check your connection and try again.")
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -211,11 +244,18 @@ export default function Contact() {
                   </div>
                 </div>
 
+                {submitError && (
+                  <p role="alert" className="mt-6 border border-orange-600/30 bg-orange-600/5 px-4 py-3 text-sm text-orange-600">
+                    {submitError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="group mt-8 inline-flex w-full items-center justify-center gap-2.5 bg-orange px-7 py-4 font-medium tracking-tight text-navy transition-colors hover:bg-orange-600 hover:text-white sm:w-auto"
+                  disabled={isSubmitting}
+                  className="group mt-8 inline-flex w-full items-center justify-center gap-2.5 bg-orange px-7 py-4 font-medium tracking-tight text-navy transition-colors hover:bg-orange-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-65 sm:w-auto"
                 >
-                  Submit Supply Request
+                  {isSubmitting ? "Sending Supply Request…" : "Submit Supply Request"}
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:translate-x-1" aria-hidden="true">
                     <path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
