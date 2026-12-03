@@ -31,8 +31,6 @@ function escape_html(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/*
-// --- Resend configuration (disabled for now; uncomment when ready to switch to Resend) ---
 function load_config(): array
 {
     $config = [
@@ -66,7 +64,6 @@ function load_config(): array
 
     return $config;
 }
-*/
 
 function build_email_html(array $data): string
 {
@@ -114,8 +111,6 @@ function build_email_html(array $data): string
         . '</div></div>';
 }
 
-/*
-// --- Resend API client (disabled for now; uncomment when ready to switch to Resend) ---
 function build_email_text(array $data): string
 {
     $lines = [
@@ -195,7 +190,6 @@ function post_to_resend(string $apiKey, array $payload): array
     $decoded = json_decode($responseBody, true);
     return [$statusCode, is_array($decoded) ? $decoded : []];
 }
-*/
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
@@ -248,31 +242,6 @@ if (!empty($errors)) {
     ]);
 }
 
-$toEmail = 'operations@ozjenterprise.com';
-$subject = 'Supply Enquiry: ' . $data['requirement'] . ' — ' . $data['company'];
-$encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-$htmlBody = build_email_html($data);
-
-$headers = [
-    'MIME-Version: 1.0',
-    'Content-Type: text/html; charset=UTF-8',
-    'From: OZJ Supply Enquiry <noreply@ozjenterprise.com>',
-    'Reply-To: ' . $data['email'],
-];
-
-$sent = @mail($toEmail, $encodedSubject, $htmlBody, implode("\r\n", $headers));
-
-if (!$sent) {
-    error_log('PHP mail() failed when sending supply enquiry to ' . $toEmail);
-    send_json(502, [
-        'error' => 'Unable to send your request right now. Please email operations@ozjenterprise.com directly.',
-    ]);
-}
-
-send_json(200, ['ok' => true]);
-
-/*
-// --- Resend delivery block (disabled for now; replace the mail() block above with this later) ---
 $config = load_config();
 $apiKey = $config['RESEND_API_KEY'];
 if ($apiKey === '') {
@@ -282,7 +251,7 @@ if ($apiKey === '') {
 }
 
 $toEmail = $config['CONTACT_TO_EMAIL'] !== '' ? $config['CONTACT_TO_EMAIL'] : 'operations@ozjenterprise.com';
-$fromEmail = $config['RESEND_FROM_EMAIL'] !== '' ? $config['RESEND_FROM_EMAIL'] : 'OZJ Supply Enquiry <onboarding@resend.dev>';
+$fromEmail = $config['RESEND_FROM_EMAIL'] !== '' ? $config['RESEND_FROM_EMAIL'] : 'OZJ Supply Enquiry <noreply@ozjenterprise.com>';
 
 [$statusCode, $result] = post_to_resend($apiKey, [
     'from' => $fromEmail,
@@ -305,4 +274,3 @@ send_json(200, [
     'ok' => true,
     'id' => $result['id'] ?? null,
 ]);
-*/

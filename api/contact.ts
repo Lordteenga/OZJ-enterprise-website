@@ -18,7 +18,7 @@ type VercelRequestLike = IncomingMessage & {
 }
 
 const DEFAULT_TO_EMAIL = "operations@ozjenterprise.com"
-const DEFAULT_FROM_EMAIL = "OZJ Supply Enquiry <onboarding@resend.dev>"
+const DEFAULT_FROM_EMAIL = "OZJ Supply Enquiry <noreply@ozjenterprise.com>"
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_BODY_BYTES = 64 * 1024
 
@@ -188,17 +188,6 @@ export default async function handler(req: VercelRequestLike, res: ServerRespons
 
   const toEmail = process.env.CONTACT_TO_EMAIL || DEFAULT_TO_EMAIL
 
-  // Resend API delivery is temporarily commented out while using Hostinger PHP mail() in public/api/contact.php.
-  // In local Vite dev, log the validated enquiry and return success.
-  console.info("[dev] Contact enquiry queued for", toEmail, {
-    fullName: data.fullName,
-    company: data.company,
-    email: data.email,
-    requirement: data.requirement,
-  })
-  return sendJson(res, 200, { ok: true, to: toEmail })
-
-  /*
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
     return sendJson(res, 500, {
@@ -246,6 +235,5 @@ export default async function handler(req: VercelRequestLike, res: ServerRespons
       error: "Unexpected error while sending your request. Please try again later.",
     })
   }
-  */
 }
 

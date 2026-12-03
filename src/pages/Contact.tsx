@@ -129,7 +129,7 @@ export default function Contact() {
         errors?: Partial<Record<keyof Fields, string>>
       }
 
-      if (!response.ok) {
+      if (!response.ok || result.ok !== true) {
         if (result.errors) setErrors(result.errors)
         setSubmitError(result.error || "Unable to send your request right now. Please try again.")
         return
